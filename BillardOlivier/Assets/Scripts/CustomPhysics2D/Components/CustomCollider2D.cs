@@ -9,21 +9,10 @@ namespace CustomPhysics2D
         [SerializeField] private bool isTrigger;
 
         internal int BodyIndex { get; set; } = -1;
+        internal bool IsTrigger => isTrigger;
 
         public event Action<CustomCollider2D> OnTriggerEnter;
-        public event Action<CustomCollider2D> OnTriggerStay;
         public event Action<CustomCollider2D> OnTriggerExit;
-
-        public bool IsTrigger
-        {
-            get => isTrigger;
-            set
-            {
-                if (isTrigger == value) return;
-                isTrigger = value;
-                SyncColliderData();
-            }
-        }
 
         protected virtual void OnEnable()
         {
@@ -39,48 +28,25 @@ namespace CustomPhysics2D
         protected virtual void OnValidate()
         {
             if (Application.isPlaying)
-                SyncColliderData();
-        }
-
-        public void SyncTransformPosition()
-        {
-            CustomPhysics2DWorld.Teleport(BodyIndex, transform.position, resetVelocity: false);
-        }
-
-        internal void SyncColliderData()
-        {
-            CustomPhysics2DWorld.UpdateCollider(this);
-        }
-
-        internal void SyncRigidbodyData(CustomRigidbody2D rb)
-        {
-            CustomPhysics2DWorld.UpdateRigidbody(BodyIndex, rb);
+                CustomPhysics2DWorld.UpdateCollider(this);
         }
 
         internal abstract ColliderData BuildColliderData();
 
         internal void NotifyTriggerEnter(CustomCollider2D other) => OnTriggerEnter?.Invoke(other);
-        internal void NotifyTriggerStay(CustomCollider2D other) => OnTriggerStay?.Invoke(other);
         internal void NotifyTriggerExit(CustomCollider2D other) => OnTriggerExit?.Invoke(other);
 
-        private void OnDrawGizmos()
-        {
-            DrawGizmo(selected: false);
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            DrawGizmo(selected: true);
-        }
+        private void OnDrawGizmos() => DrawGizmo(selected: false);
+        private void OnDrawGizmosSelected() => DrawGizmo(selected: true);
 
         private void DrawGizmo(bool selected)
         {
-            Color baseColor = isTrigger
-                ? Color.lightSeaGreen
-                : Color.green;
+            Color color = isTrigger
+                ? new Color(0.2f, 0.85f, 1f)
+                : new Color(0.35f, 0.95f, 0.35f);
 
-            baseColor.a = selected ? 1f : 0.45f;
-            Gizmos.color = baseColor;
+            color.a = selected ? 1f : 0.45f;
+            Gizmos.color = color;
 
             DrawShapeGizmo(CustomPhysics2DWorld.GetSimulationPlane());
         }

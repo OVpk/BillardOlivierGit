@@ -8,18 +8,6 @@ namespace CustomPhysics2D
 
         [SerializeField, Min(0.001f)] private float radius = 0.5f;
 
-        public float Radius
-        {
-            get => radius;
-            set
-            {
-                float clamped = Mathf.Max(0.001f, value);
-                if (Mathf.Approximately(radius, clamped)) return;
-                radius = clamped;
-                SyncColliderData();
-            }
-        }
-
         internal override ColliderData BuildColliderData()
         {
             return ColliderData.CreateCircle(radius);

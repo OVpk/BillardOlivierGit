@@ -6,55 +6,14 @@ namespace CustomPhysics2D
     public sealed class CustomRigidbody2D : MonoBehaviour
     {
         [SerializeField, Min(0.001f)] private float mass = 1f;
-        [SerializeField, Range(0f, 1f)] private float restitution = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float restitution = 0.9f;
 
         private CustomCollider2D _collider;
-
-        public float Mass
-        {
-            get => mass;
-            set
-            {
-                float clamped = Mathf.Max(0.001f, value);
-                if (Mathf.Approximately(mass, clamped)) return;
-                mass = clamped;
-                SyncToWorld();
-            }
-        }
-
-        public float Restitution
-        {
-            get => restitution;
-            set
-            {
-                float clamped = Mathf.Clamp01(value);
-                if (Mathf.Approximately(restitution, clamped)) return;
-                restitution = clamped;
-                SyncToWorld();
-            }
-        }
-
-        public Vector2 Velocity
-        {
-            get => HasRegisteredCollider ? CustomPhysics2DWorld.GetVelocity(_collider.BodyIndex) : Vector2.zero;
-            set
-            {
-                if (HasRegisteredCollider)
-                    CustomPhysics2DWorld.SetVelocity(_collider.BodyIndex, value);
-            }
-        }
-
-        public Vector3 WorldVelocity
-        {
-            get => HasRegisteredCollider ? CustomPhysics2DWorld.GetWorldVelocity(_collider.BodyIndex) : Vector3.zero;
-            set
-            {
-                if (HasRegisteredCollider)
-                    CustomPhysics2DWorld.SetVelocityWorld(_collider.BodyIndex, value);
-            }
-        }
-
-        public bool IsMoving => Velocity.sqrMagnitude > 0f;
+        
+        internal float Mass => mass;
+        internal float Restitution => restitution;
+        
+        public bool IsMoving => HasRegisteredCollider && CustomPhysics2DWorld.IsMoving(_collider.BodyIndex);
 
         private bool HasRegisteredCollider => _collider != null && _collider.BodyIndex != -1;
 
@@ -72,7 +31,7 @@ namespace CustomPhysics2D
         private void OnDisable()
         {
             if (_collider != null)
-                _collider.SyncRigidbodyData(null);
+                CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, null);
         }
 
         private void OnValidate()
@@ -81,17 +40,14 @@ namespace CustomPhysics2D
                 SyncToWorld();
         }
 
-        public void AddImpulse(Vector2 planeImpulse)
+        /// <summary>Applique la vitesse donnée en la projettant sur le plan de la simulation</summary>
+        public void SetVelocity(Vector3 worldVelocity)
         {
             if (HasRegisteredCollider)
-                CustomPhysics2DWorld.AddImpulse(_collider.BodyIndex, planeImpulse);
+                CustomPhysics2DWorld.SetVelocityWorld(_collider.BodyIndex, worldVelocity);
         }
 
-        public void Stop()
-        {
-            Velocity = Vector2.zero;
-        }
-
+        /// <summary>Déplace instantanément l'objet à la position donnée</summary>
         public void Teleport(Vector3 worldPosition, bool resetVelocity = true)
         {
             if (HasRegisteredCollider)
@@ -103,7 +59,7 @@ namespace CustomPhysics2D
         private void SyncToWorld()
         {
             if (_collider != null)
-                _collider.SyncRigidbodyData(this);
+                CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, this);
         }
     }
 }

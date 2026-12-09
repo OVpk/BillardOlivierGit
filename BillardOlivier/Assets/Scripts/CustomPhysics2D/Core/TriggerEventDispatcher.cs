@@ -34,7 +34,6 @@ namespace CustomPhysics2D
         private HashSet<ColliderPair> _previous = new();
         private HashSet<ColliderPair> _current = new();
         private readonly List<ColliderPair> _enterBuffer = new();
-        private readonly List<ColliderPair> _stayBuffer = new();
         private readonly List<ColliderPair> _exitBuffer = new();
 
         public void Dispatch(NativeList<int2> triggerPairs, List<CustomCollider2D> managed)
@@ -47,19 +46,23 @@ namespace CustomPhysics2D
             }
 
             _enterBuffer.Clear();
-            _stayBuffer.Clear();
             _exitBuffer.Clear();
 
             foreach (var p in _current)
-                (_previous.Contains(p) ? _stayBuffer : _enterBuffer).Add(p);
+            {
+                if (!_previous.Contains(p))
+                    _enterBuffer.Add(p);
+            }
 
             foreach (var p in _previous)
-                if (!_current.Contains(p)) _exitBuffer.Add(p);
-            
+            {
+                if (!_current.Contains(p))
+                    _exitBuffer.Add(p);
+            }
+
             (_previous, _current) = (_current, _previous);
 
             NotifyPairs(_enterBuffer, static (a, b) => a.NotifyTriggerEnter(b));
-            NotifyPairs(_stayBuffer,  static (a, b) => a.NotifyTriggerStay(b));
             NotifyPairs(_exitBuffer,  static (a, b) => a.NotifyTriggerExit(b));
         }
 
@@ -73,7 +76,6 @@ namespace CustomPhysics2D
             _previous.Clear();
             _current.Clear();
             _enterBuffer.Clear();
-            _stayBuffer.Clear();
             _exitBuffer.Clear();
         }
 
