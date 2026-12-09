@@ -9,19 +9,19 @@ namespace CustomPhysics2D
 {
     internal static partial class CustomPhysics2DWorld
     {
-        private static CustomPhysics2DSettings _settings;
-        private static NativeList<PhysicsBody> _bodies;
-        private static NativeList<int2> _triggerPairs;
-        private static TransformAccessArray _transforms;
-        private static readonly List<CustomCollider2D> _managed = new();
-        private static readonly TriggerEventDispatcher _triggers = new();
+        private static CustomPhysics2DSettings settings;
+        private static NativeList<PhysicsBody> bodies;
+        private static NativeList<int2> triggerPairs;
+        private static TransformAccessArray transformsAccess;
+        private static readonly List<CustomColider2D> managedColliders = new();
+        private static readonly TriggerEventDispatcher triggerDispatcher = new();
 
         public static SimulationPlane GetSimulationPlane()
         {
-            if (_settings == null)
-                _settings = Resources.Load<CustomPhysics2DSettings>("CustomPhysics2DSettings");
-
-            return _settings != null ? _settings.simulationPlane : SimulationPlane.XZ;
+            if (settings == null)
+                settings = Resources.Load<CustomPhysics2DSettings>("CustomPhysics2DSettings");
+            
+            return settings != null ? settings.simulationPlane : SimulationPlane.XZ;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -29,10 +29,10 @@ namespace CustomPhysics2D
         {
             Shutdown();
 
-            _settings = LoadSettings();
-            _bodies = new NativeList<PhysicsBody>(64, Allocator.Persistent);
-            _triggerPairs = new NativeList<int2>(32, Allocator.Persistent);
-            _transforms = new TransformAccessArray(64);
+            settings = LoadSettings();
+            bodies = new NativeList<PhysicsBody>(64, Allocator.Persistent);
+            triggerPairs = new NativeList<int2>(32, Allocator.Persistent);
+            transformsAccess = new TransformAccessArray(64);
 
             PhysicsPlayerLoop.Register(Step);
             Application.quitting += Shutdown;
@@ -43,84 +43,84 @@ namespace CustomPhysics2D
             Application.quitting -= Shutdown;
             PhysicsPlayerLoop.Unregister();
 
-            if (_bodies.IsCreated) _bodies.Dispose();
-            if (_triggerPairs.IsCreated) _triggerPairs.Dispose();
-            if (_transforms.isCreated) _transforms.Dispose();
+            if (bodies.IsCreated) bodies.Dispose();
+            if (triggerPairs.IsCreated) triggerPairs.Dispose();
+            if (transformsAccess.isCreated) transformsAccess.Dispose();
 
-            _managed.Clear();
-            _triggers.Clear();
+            managedColliders.Clear();
+            triggerDispatcher.Clear();
         }
-
-        public static void Register(CustomCollider2D col, CustomRigidbody2D rb)
+        
+        public static void Register(CustomColider2D collider, CustomRigidbody2D rb)
         {
-            if (!_bodies.IsCreated || col.BodyIndex != -1) return;
+            if (!bodies.IsCreated || collider.BodyIndex != -1) return;
 
             bool isDynamic = rb != null && rb.enabled;
-            col.BodyIndex = _bodies.Length;
-            _managed.Add(col);
-            _transforms.Add(col.transform);
+            collider.BodyIndex = bodies.Length;
+            managedColliders.Add(collider);
+            transformsAccess.Add(collider.transform);
 
-            Vector2 pos2D = _settings.WorldToPlane(col.transform.position);
-            _bodies.Add(new PhysicsBody
+            Vector2 pos2D = settings.WorldToPlane(collider.transform.position);
+            bodies.Add(new PhysicsBody
             {
                 Position = new float2(pos2D.x, pos2D.y),
                 Velocity = float2.zero,
                 InvMass = isDynamic ? 1f / Mathf.Max(0.001f, rb.Mass) : 0f,
                 Restitution = isDynamic ? rb.Restitution : 1f,
-                Collider = col.BuildColliderData(),
-                IsTrigger = (byte)(col.IsTrigger ? 1 : 0)
+                Collider = collider.ConvertComponentToData(),
+                IsTrigger = (byte)(collider.IsTrigger ? 1 : 0)
             });
         }
 
-        public static void Unregister(CustomCollider2D col)
+        public static void Unregister(CustomColider2D collider)
         {
-            if (!IsValidIndex(col.BodyIndex)) return;
+            if (!IsValidIndex(collider.BodyIndex)) return;
 
-            int idx = col.BodyIndex;
-            int last = _bodies.Length - 1;
+            int index = collider.BodyIndex;
+            int last = bodies.Length - 1;
 
-            _bodies.RemoveAtSwapBack(idx);
-            _transforms.RemoveAtSwapBack(idx);
+            bodies.RemoveAtSwapBack(index);
+            transformsAccess.RemoveAtSwapBack(index);
 
-            if (idx != last)
+            if (index != last)
             {
-                _managed[idx] = _managed[last];
-                _managed[idx].BodyIndex = idx;
+                managedColliders[index] = managedColliders[last];
+                managedColliders[index].BodyIndex = index;
             }
 
-            _managed.RemoveAt(last);
-            col.BodyIndex = -1;
+            managedColliders.RemoveAt(last);
+            collider.BodyIndex = -1;
 
-            _triggers.RemoveCollider(col);
+            triggerDispatcher.RemoveCollider(collider);
         }
 
         private static void Step()
         {
-            if (!_bodies.IsCreated || _bodies.Length == 0) return;
+            if (!bodies.IsCreated || bodies.Length == 0) return;
 
-            _triggerPairs.Clear();
+            triggerPairs.Clear();
 
             JobHandle stepHandle = SchedulePhysicsStep();
             JobHandle syncHandle = ScheduleTransformSync(stepHandle);
             syncHandle.Complete();
 
-            _triggers.Dispatch(_triggerPairs, _managed);
+            triggerDispatcher.Dispatch(triggerPairs, managedColliders);
         }
 
         private static JobHandle SchedulePhysicsStep()
         {
-            float2 center = new float2(_settings.simulationCenter.x, _settings.simulationCenter.y);
-            float2 halfSize = new float2(_settings.simulationSize.x * 0.5f, _settings.simulationSize.y * 0.5f);
-
+            float2 center = new float2(settings.simulationCenter.x, settings.simulationCenter.y);
+            float2 halfSize = new float2(settings.simulationSize.x * 0.5f, settings.simulationSize.y * 0.5f);
+            
             return new PhysicsStepJob
             {
-                Bodies = _bodies.AsArray(),
-                TriggerPairs = _triggerPairs,
-                Gravity = new float2(_settings.gravity.x, _settings.gravity.y),
+                Bodies = bodies.AsArray(),
+                TriggerPairs = triggerPairs,
+                Gravity = new float2(settings.gravity.x, settings.gravity.y),
                 DeltaTime = Time.fixedDeltaTime,
-                Iterations = _settings.iterations,
-                StopSpeedSq = _settings.stopSpeed * _settings.stopSpeed,
-                UseBounds = _settings.useSimulationBounds,
+                Iterations = settings.iterations,
+                StopSpeedSq = settings.stopSpeed * settings.stopSpeed,
+                UseBounds = settings.useSimulationBounds,
                 BoundsMin = center - halfSize,
                 BoundsMax = center + halfSize
             }.Schedule();
@@ -130,14 +130,14 @@ namespace CustomPhysics2D
         {
             return new SyncTransformsJob
             {
-                Bodies = _bodies.AsArray(),
-                Plane = _settings.simulationPlane
-            }.Schedule(_transforms, dependency);
+                Bodies = bodies.AsArray(),
+                Plane = settings.simulationPlane
+            }.Schedule(transformsAccess, dependency);
         }
 
         private static CustomPhysics2DSettings LoadSettings()
         {
-            var loaded = Resources.Load<CustomPhysics2DSettings>("CustomPhysics2DSettings");
+            CustomPhysics2DSettings loaded = Resources.Load<CustomPhysics2DSettings>("CustomPhysics2DSettings");
             return loaded != null ? loaded : ScriptableObject.CreateInstance<CustomPhysics2DSettings>();
         }
     }

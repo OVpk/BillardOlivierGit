@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -7,68 +6,39 @@ namespace CustomPhysics2D
 {
     internal sealed class TriggerEventDispatcher
     {
-        private readonly struct ColliderPair : IEquatable<ColliderPair>
-        {
-            public readonly CustomCollider2D A;
-            public readonly CustomCollider2D B;
+        private HashSet<(CustomColider2D a, CustomColider2D b)> _previous = new();
+        private HashSet<(CustomColider2D a, CustomColider2D b)> _current = new();
+        private readonly List<(CustomColider2D a, CustomColider2D b)> _enterBuffer = new();
+        private readonly List<(CustomColider2D a, CustomColider2D b)> _exitBuffer = new();
 
-            public ColliderPair(CustomCollider2D first, CustomCollider2D second)
-            {
-                if (first.GetInstanceID() <= second.GetInstanceID())
-                {
-                    A = first;
-                    B = second;
-                }
-                else
-                {
-                    A = second;
-                    B = first;
-                }
-            }
-
-            public bool Equals(ColliderPair other) => A == other.A && B == other.B;
-            public override bool Equals(object obj) => obj is ColliderPair other && Equals(other);
-            public override int GetHashCode() => HashCode.Combine(A, B);
-        }
-
-        private HashSet<ColliderPair> _previous = new();
-        private HashSet<ColliderPair> _current = new();
-        private readonly List<ColliderPair> _enterBuffer = new();
-        private readonly List<ColliderPair> _exitBuffer = new();
-
-        public void Dispatch(NativeList<int2> triggerPairs, List<CustomCollider2D> managed)
+        public void Dispatch(NativeList<int2> triggerPairs, List<CustomColider2D> managed)
         {
             _current.Clear();
-            for (int i = 0; i < triggerPairs.Length; i++)
-            {
-                int2 pair = triggerPairs[i];
-                _current.Add(new ColliderPair(managed[pair.x], managed[pair.y]));
-            }
-
             _enterBuffer.Clear();
             _exitBuffer.Clear();
-
-            foreach (var p in _current)
+            
+            for (int i = 0; i < triggerPairs.Length; i++)
             {
-                if (!_previous.Contains(p))
-                    _enterBuffer.Add(p);
+                var pair = MakePair(managed[triggerPairs[i].x], managed[triggerPairs[i].y]);
+                if (_current.Add(pair) && !_previous.Contains(pair))
+                    _enterBuffer.Add(pair);
             }
-
-            foreach (var p in _previous)
+            
+            foreach (var pair in _previous)
             {
-                if (!_current.Contains(p))
-                    _exitBuffer.Add(p);
+                if (!_current.Contains(pair))
+                    _exitBuffer.Add(pair);
             }
 
             (_previous, _current) = (_current, _previous);
 
-            NotifyPairs(_enterBuffer, static (a, b) => a.NotifyTriggerEnter(b));
-            NotifyPairs(_exitBuffer,  static (a, b) => a.NotifyTriggerExit(b));
+            Notify(_enterBuffer, isEnter: true);
+            Notify(_exitBuffer, isEnter: false);
         }
 
-        public void RemoveCollider(CustomCollider2D col)
+        public void RemoveCollider(CustomColider2D collider)
         {
-            _previous.RemoveWhere(p => p.A == col || p.B == col);
+            _previous.RemoveWhere(pair => pair.a == collider || pair.b == collider);
         }
 
         public void Clear()
@@ -78,19 +48,30 @@ namespace CustomPhysics2D
             _enterBuffer.Clear();
             _exitBuffer.Clear();
         }
-
-        private static void NotifyPairs(
-            List<ColliderPair> pairs,
-            Action<CustomCollider2D, CustomCollider2D> notify)
+        
+        private static (CustomColider2D a, CustomColider2D b) MakePair(CustomColider2D a, CustomColider2D b)
         {
-            for (int i = 0; i < pairs.Count; i++)
+            return a.GetInstanceID() <= b.GetInstanceID() ? (a, b) : (b, a);
+        }
+        
+        private static void Notify(List<(CustomColider2D a, CustomColider2D b)> pairs, bool isEnter)
+        {
+            foreach (var (a, b) in pairs)
             {
-                var p = pairs[i];
-                if (p.A == null || p.B == null) continue;
-
-                if (p.A.isActiveAndEnabled) notify(p.A, p.B);
-                if (p.B.isActiveAndEnabled) notify(p.B, p.A);
+                if (a == null || b == null) continue;
+                Invoke(a, b, isEnter);
+                Invoke(b, a, isEnter);
             }
+        }
+        
+        private static void Invoke(CustomColider2D target, CustomColider2D other, bool isEnter)
+        {
+            if (!target.isActiveAndEnabled) return;
+            
+            if (isEnter)
+                target.NotifyTriggerEnter(other);
+            else
+                target.NotifyTriggerExit(other);
         }
     }
 }

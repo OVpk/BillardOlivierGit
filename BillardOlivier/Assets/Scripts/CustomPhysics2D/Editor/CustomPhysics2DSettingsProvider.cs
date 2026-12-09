@@ -8,8 +8,8 @@ namespace CustomPhysics2D.Editor
     public static class CustomPhysics2DSettingsProvider
     {
         private const string AssetPath = "Assets/Resources/CustomPhysics2DSettings.asset";
-        private static UnityEditor.Editor _cachedEditor;
-        private static CustomPhysics2DSettings _cachedSettings;
+        private static UnityEditor.Editor cachedEditor;
+        private static CustomPhysics2DSettings cachedSettings;
 
         static CustomPhysics2DSettingsProvider()
         {
@@ -25,31 +25,31 @@ namespace CustomPhysics2D.Editor
                 label = "Custom Physics 2D",
                 guiHandler = _ =>
                 {
-                    var settings = GetOrCreateSettings();
-                    UnityEditor.Editor.CreateCachedEditor(settings, null, ref _cachedEditor);
-                    _cachedEditor.OnInspectorGUI();
+                    CustomPhysics2DSettings settings = GetOrCreateSettings();
+                    UnityEditor.Editor.CreateCachedEditor(settings, null, ref cachedEditor);
+                    cachedEditor.OnInspectorGUI();
                 }
             };
         }
 
         private static CustomPhysics2DSettings GetOrCreateSettings()
         {
-            if (_cachedSettings != null) return _cachedSettings;
+            if (cachedSettings != null) return cachedSettings;
 
-            _cachedSettings = AssetDatabase.LoadAssetAtPath<CustomPhysics2DSettings>(AssetPath);
-            if (_cachedSettings != null) return _cachedSettings;
+            cachedSettings = AssetDatabase.LoadAssetAtPath<CustomPhysics2DSettings>(AssetPath);
+            if (cachedSettings != null) return cachedSettings;
 
             Directory.CreateDirectory("Assets/Resources");
-            _cachedSettings = ScriptableObject.CreateInstance<CustomPhysics2DSettings>();
-            AssetDatabase.CreateAsset(_cachedSettings, AssetPath);
+            cachedSettings = ScriptableObject.CreateInstance<CustomPhysics2DSettings>();
+            AssetDatabase.CreateAsset(cachedSettings, AssetPath);
             AssetDatabase.SaveAssets();
-            return _cachedSettings;
+            return cachedSettings;
         }
 
         private static void OnSceneGUI(SceneView sceneView)
         {
-            var settings = _cachedSettings != null
-                ? _cachedSettings
+            var settings = cachedSettings != null
+                ? cachedSettings
                 : AssetDatabase.LoadAssetAtPath<CustomPhysics2DSettings>(AssetPath);
 
             if (settings == null || !settings.useSimulationBounds) return;

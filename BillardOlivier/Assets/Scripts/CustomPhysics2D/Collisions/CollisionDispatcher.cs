@@ -28,7 +28,7 @@ namespace CustomPhysics2D
             
             return CheckOverlappingOrdered(in a, posA, in b, posB);
         }
-
+        
         private static bool TryGetContactOrdered(
             in ColliderData a, float2 posA,
             in ColliderData b, float2 posB,
@@ -87,28 +87,32 @@ namespace CustomPhysics2D
         }
         
         private static void ResolveAxisBound(
-            ref float pos, ref float2 vel,
+            ref float position, ref float2 velocity,
             float min, float max,
             bool isX, float restitution)
         {
-            float axisVel = isX ? vel.x : vel.y;
+            float axisVelocity = isX ? velocity.x : velocity.y;
             
-            if (pos < min)
+            if (position < min)
             {
-                pos = min;
-                if (axisVel < 0f)
+                position = min;
+                if (axisVelocity < 0f)
                 {
-                    if (isX) vel.x = -vel.x; else vel.y = -vel.y;
-                    vel *= restitution;
+                    if (isX) velocity.x = -velocity.x;
+                    else velocity.y = -velocity.y;
+                    
+                    velocity *= restitution;
                 }
             }
-            else if (pos > max)
+            else if (position > max)
             {
-                pos = max;
-                if (axisVel > 0f)
+                position = max;
+                if (axisVelocity > 0f)
                 {
-                    if (isX) vel.x = -vel.x; else vel.y = -vel.y;
-                    vel *= restitution;
+                    if (isX) velocity.x = -velocity.x;
+                    else velocity.y = -velocity.y;
+                    
+                    velocity *= restitution;
                 }
             }
         }

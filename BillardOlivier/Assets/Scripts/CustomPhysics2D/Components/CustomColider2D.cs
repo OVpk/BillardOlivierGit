@@ -4,38 +4,44 @@ using UnityEngine;
 namespace CustomPhysics2D
 {
     [DisallowMultipleComponent]
-    public abstract class CustomCollider2D : MonoBehaviour
+    public abstract class CustomColider2D : MonoBehaviour
     {
         [SerializeField] private bool isTrigger;
 
         internal int BodyIndex { get; set; } = -1;
         internal bool IsTrigger => isTrigger;
-
-        public event Action<CustomCollider2D> OnTriggerEnter;
-        public event Action<CustomCollider2D> OnTriggerExit;
-
+        
+        internal abstract ColliderData ConvertComponentToData();
+        
         protected virtual void OnEnable()
         {
             TryGetComponent(out CustomRigidbody2D rb);
             CustomPhysics2DWorld.Register(this, rb);
         }
-
+        
         protected virtual void OnDisable()
         {
             CustomPhysics2DWorld.Unregister(this);
         }
+        
+        #region TriggerEvents
+        
+        public event Action<CustomColider2D> OnTriggerEnter;
+        public event Action<CustomColider2D> OnTriggerExit;
+        
+        internal void NotifyTriggerEnter(CustomColider2D other) => OnTriggerEnter?.Invoke(other);
+        internal void NotifyTriggerExit(CustomColider2D other) => OnTriggerExit?.Invoke(other);
 
+        #endregion
+
+        #region EditorOnly
+        
         protected virtual void OnValidate()
         {
             if (Application.isPlaying)
                 CustomPhysics2DWorld.UpdateCollider(this);
         }
-
-        internal abstract ColliderData BuildColliderData();
-
-        internal void NotifyTriggerEnter(CustomCollider2D other) => OnTriggerEnter?.Invoke(other);
-        internal void NotifyTriggerExit(CustomCollider2D other) => OnTriggerExit?.Invoke(other);
-
+        
         private void OnDrawGizmos() => DrawGizmo(selected: false);
         private void OnDrawGizmosSelected() => DrawGizmo(selected: true);
 
@@ -52,5 +58,8 @@ namespace CustomPhysics2D
         }
 
         protected abstract void DrawShapeGizmo(SimulationPlane plane);
+        
+        #endregion
+        
     }
 }

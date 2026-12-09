@@ -8,7 +8,7 @@ namespace CustomPhysics2D
         [SerializeField, Min(0.001f)] private float mass = 1f;
         [SerializeField, Range(0f, 1f)] private float restitution = 0.9f;
 
-        private CustomCollider2D _collider;
+        private CustomColider2D _collider;
         
         internal float Mass => mass;
         internal float Restitution => restitution;
@@ -24,7 +24,9 @@ namespace CustomPhysics2D
 
         private void OnEnable()
         {
-            if (_collider == null) TryGetComponent(out _collider);
+            if (_collider == null)
+                TryGetComponent(out _collider);
+            
             SyncToWorld();
         }
 
@@ -34,11 +36,7 @@ namespace CustomPhysics2D
                 CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, null);
         }
 
-        private void OnValidate()
-        {
-            if (Application.isPlaying)
-                SyncToWorld();
-        }
+        #region PublicAPI
 
         /// <summary>Applique la vitesse donnée en la projettant sur le plan de la simulation</summary>
         public void SetVelocity(Vector3 worldVelocity)
@@ -56,10 +54,18 @@ namespace CustomPhysics2D
                 transform.position = worldPosition;
         }
 
+        #endregion
+
         private void SyncToWorld()
         {
             if (_collider != null)
                 CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, this);
+        }
+        
+        private void OnValidate()
+        {
+            if (Application.isPlaying)
+                SyncToWorld();
         }
     }
 }

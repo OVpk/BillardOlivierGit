@@ -2,34 +2,16 @@ using UnityEngine;
 
 namespace CustomPhysics2D
 {
-    public sealed class CustomCircleCollider2D : CustomCollider2D
+    public sealed class CustomCircleCollider2D : CustomColider2D
     {
-        private const int GizmoSegments = 32;
-
+        
         [SerializeField, Min(0.001f)] private float radius = 0.5f;
-
-        internal override ColliderData BuildColliderData()
+        
+        internal override ColliderData ConvertComponentToData()
         {
             return ColliderData.CreateCircle(radius);
         }
-
-        protected override void DrawShapeGizmo(SimulationPlane plane)
-        {
-            GetPlaneAxes(plane, out Vector3 axisA, out Vector3 axisB);
-
-            Vector3 center = transform.position;
-            float step = (Mathf.PI * 2f) / GizmoSegments;
-            Vector3 prevPoint = center + axisA * radius;
-
-            for (int i = 1; i <= GizmoSegments; i++)
-            {
-                float angle = i * step;
-                Vector3 nextPoint = center + (axisA * Mathf.Cos(angle) + axisB * Mathf.Sin(angle)) * radius;
-                Gizmos.DrawLine(prevPoint, nextPoint);
-                prevPoint = nextPoint;
-            }
-        }
-
+        
         private static void GetPlaneAxes(SimulationPlane plane, out Vector3 axisA, out Vector3 axisB)
         {
             switch (plane)
@@ -49,5 +31,28 @@ namespace CustomPhysics2D
                     break;
             }
         }
+        
+        #region EditorOnly
+        
+        private const int GizmoSegments = 32;
+
+        protected override void DrawShapeGizmo(SimulationPlane plane)
+        {
+            GetPlaneAxes(plane, out Vector3 axisA, out Vector3 axisB);
+
+            Vector3 center = transform.position;
+            float step = (Mathf.PI * 2f) / GizmoSegments;
+            Vector3 previousPoint = center + axisA * radius;
+
+            for (int i = 1; i <= GizmoSegments; i++)
+            {
+                float angle = i * step;
+                Vector3 nextPoint = center + (axisA * Mathf.Cos(angle) + axisB * Mathf.Sin(angle)) * radius;
+                Gizmos.DrawLine(previousPoint, nextPoint);
+                previousPoint = nextPoint;
+            }
+        }
+
+        #endregion
     }
 }

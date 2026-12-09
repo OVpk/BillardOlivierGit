@@ -13,19 +13,19 @@ namespace CustomPhysics2D
             {
                 float2 diff = posB - posA;
                 float distSq = math.lengthsq(diff);
-                float rSum = a.Params.Radius + b.Params.Radius;
+                float radiusSum = a.Params.Radius + b.Params.Radius;
                 
-                if (distSq >= rSum * rSum)
+                if (distSq >= radiusSum * radiusSum)
                 {
                     contact = default;
                     return false;
                 }
                 
-                float dist = math.sqrt(distSq);
+                float distance = math.sqrt(distSq);
                 contact = new Contact
                 {
-                    Normal = dist > 1e-6f ? diff / dist : new float2(0f, 1f),
-                    Penetration = rSum - dist
+                    Normal = distance > 1e-6f ? diff / distance : new float2(0f, 1f), // sécurité pour éviter la division par 0
+                    Penetration = radiusSum - distance
                 };
                 return true;
             }
@@ -34,14 +34,14 @@ namespace CustomPhysics2D
                 in ColliderData a, float2 posA,
                 in ColliderData b, float2 posB)
             {
-                float rSum = a.Params.Radius + b.Params.Radius;
-                return math.distancesq(posA, posB) < rSum * rSum;
+                float radiusSum = a.Params.Radius + b.Params.Radius;
+                return math.distancesq(posA, posB) < radiusSum * radiusSum;
             }
             
             public static float2 GetCircleHalfExtents(in ColliderData circle)
             {
-                float r = circle.Params.Radius;
-                return new float2(r, r);
+                float radius = circle.Params.Radius;
+                return new float2(radius, radius);
             }
         }
     }
