@@ -11,6 +11,10 @@ namespace CustomPhysics2D
     
     public class CustomPhysics2DSettings : ScriptableObject
     {
+        private static CustomPhysics2DSettings instance;
+        public static CustomPhysics2DSettings Instance =>
+            instance != null ? instance : (instance = Resources.Load<CustomPhysics2DSettings>("CustomPhysics2DSettings"));
+        
         [Header("Parametres généraux")]
         public Vector2 gravity = Vector2.zero;
         [Range(1, 8)] public int iterations = 4;
