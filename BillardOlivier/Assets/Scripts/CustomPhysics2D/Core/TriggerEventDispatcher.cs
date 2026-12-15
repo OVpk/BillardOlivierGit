@@ -6,47 +6,47 @@ namespace CustomPhysics2D
 {
     internal sealed class TriggerEventDispatcher
     {
-        private HashSet<(CustomColider2D a, CustomColider2D b)> _previous = new();
-        private HashSet<(CustomColider2D a, CustomColider2D b)> _current = new();
-        private readonly List<(CustomColider2D a, CustomColider2D b)> _enterBuffer = new();
-        private readonly List<(CustomColider2D a, CustomColider2D b)> _exitBuffer = new();
+        private HashSet<(CustomColider2D a, CustomColider2D b)> previous = new();
+        private HashSet<(CustomColider2D a, CustomColider2D b)> current = new();
+        private readonly List<(CustomColider2D a, CustomColider2D b)> enterBuffer = new();
+        private readonly List<(CustomColider2D a, CustomColider2D b)> exitBuffer = new();
 
-        public void Dispatch(NativeList<int2> triggerPairs, List<CustomColider2D> managed)
+        public void Dispatch(NativeList<int2> triggerPairs, List<CustomColider2D> managedColliders)
         {
-            _current.Clear();
-            _enterBuffer.Clear();
-            _exitBuffer.Clear();
+            current.Clear();
+            enterBuffer.Clear();
+            exitBuffer.Clear();
             
             for (int i = 0; i < triggerPairs.Length; i++)
             {
-                var pair = MakePair(managed[triggerPairs[i].x], managed[triggerPairs[i].y]);
-                if (_current.Add(pair) && !_previous.Contains(pair))
-                    _enterBuffer.Add(pair);
+                var pair = MakePair(managedColliders[triggerPairs[i].x], managedColliders[triggerPairs[i].y]);
+                if (current.Add(pair) && !previous.Contains(pair))
+                    enterBuffer.Add(pair);
             }
             
-            foreach (var pair in _previous)
+            foreach (var pair in previous)
             {
-                if (!_current.Contains(pair))
-                    _exitBuffer.Add(pair);
+                if (!current.Contains(pair))
+                    exitBuffer.Add(pair);
             }
 
-            (_previous, _current) = (_current, _previous);
+            (previous, current) = (current, previous);
 
-            Notify(_enterBuffer, isEnter: true);
-            Notify(_exitBuffer, isEnter: false);
+            Notify(enterBuffer, isEnter: true);
+            Notify(exitBuffer, isEnter: false);
         }
 
         public void RemoveCollider(CustomColider2D collider)
         {
-            _previous.RemoveWhere(pair => pair.a == collider || pair.b == collider);
+            previous.RemoveWhere(pair => pair.a == collider || pair.b == collider);
         }
 
         public void Clear()
         {
-            _previous.Clear();
-            _current.Clear();
-            _enterBuffer.Clear();
-            _exitBuffer.Clear();
+            previous.Clear();
+            current.Clear();
+            enterBuffer.Clear();
+            exitBuffer.Clear();
         }
         
         private static (CustomColider2D a, CustomColider2D b) MakePair(CustomColider2D a, CustomColider2D b)
