@@ -8,6 +8,7 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance;
 
     [SerializeField] private Ball ballPrefab;
+    [SerializeField] private Pocket pocketPrefab;
     [SerializeField] private CameraController cameraController;
     [SerializeField] private InputActionReference shootAction;
     [SerializeField] private float shootForce = 10f;
@@ -54,8 +55,9 @@ public class GameManager : MonoBehaviour
     
     private void HandleShoot(InputAction.CallbackContext context)
     {
-        if (isGameFinished || whiteBall == null)
-            return;
+        if (isGameFinished || whiteBall == null) return;
+
+        if (whiteBall.IsMoving) return;
         
         whiteBall.Shoot(targetedDirection, shootForce);
         ChangeTurn();
@@ -117,6 +119,7 @@ public class GameManager : MonoBehaviour
         bool isZLonger = tableSize.y >= tableSize.x;
         
         float tableLength = isZLonger ? tableSize.y : tableSize.x;
+        float tableWidth = isZLonger ? tableSize.x : tableSize.y;
         Vector3 forward = isZLonger ? Vector3.forward : Vector3.right;
         Vector3 right = isZLonger ? Vector3.right : Vector3.back;
         float spawnY = ballPrefab.transform.position.y;
@@ -146,6 +149,27 @@ public class GameManager : MonoBehaviour
                 
                 Ball ball = Instantiate(ballPrefab, ballPos, Quaternion.identity);
                 ball.InitBall(rowBalls[col], ballPos);
+            }
+        }
+        
+        // 6 trous
+        if (pocketPrefab != null)
+        {
+            float halfLength = tableLength * 0.5f;
+            float halfWidth = tableWidth * 0.5f;
+            float pocketY = pocketPrefab.transform.position.y;
+            
+            float[] lengthOffsets = {-halfLength, 0f, halfLength};
+            float[] widthOffsets = {-halfWidth, halfWidth};
+            
+            foreach (float forwardOffset in lengthOffsets)
+            {
+                foreach (float lateralOffset in widthOffsets)
+                {
+                    Vector3 pocketPos = (forward * forwardOffset) + (right * lateralOffset) + (Vector3.up * pocketY);
+                    Pocket pocket = Instantiate(pocketPrefab, pocketPos, Quaternion.identity);
+                    pocket.OnBallPocketed += HandleBallPocketed;
+                }
             }
         }
     }

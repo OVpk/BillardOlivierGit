@@ -42,6 +42,7 @@ namespace CustomPhysics2D
                 if (body.InvMass == 0f) continue; // si objet statique -> (1/masse infini) tend vers 0
                 
                 body.Velocity += Gravity * DeltaTime;
+                body.Velocity *= math.exp(-body.LinearDamping * DeltaTime);
                 body.Position += body.Velocity * DeltaTime;
                 Bodies[i] = body;
             }

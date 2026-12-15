@@ -15,11 +15,6 @@ public sealed class Pocket : MonoBehaviour
         collider = GetComponent<CustomColider2D>();
     }
 
-    private void Start()
-    {
-        OnBallPocketed += GameManager.Instance.HandleBallPocketed;
-    }
-
     private void OnEnable()
     {
         collider.OnTriggerEnter += HandleTriggerEnter;

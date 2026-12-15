@@ -121,6 +121,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CustomPhysics2D::CustomPhysics2D.CustomRigidbody2D
   mass: 1
   restitution: 0.9
+  linearDamping: 0.8
 --- !u!114 &7782807463867125669
 MonoBehaviour:
   m_ObjectHideFlags: 0

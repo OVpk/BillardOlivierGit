@@ -58,7 +58,12 @@ public sealed class Ball : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    public void ReplaceAt(Vector3 position) => rb.Teleport(position);
+    public void ReplaceAt(Vector3 position)
+    {
+        rb.Teleport(position);
+        IsPocketed = false;
+        gameObject.SetActive(true);
+    }
     
     private void ApplyColor()
     {

@@ -10,7 +10,7 @@ public class CameraController : MonoBehaviour
     [SerializeField] private InputActionReference lookAction;
     
     [HideInInspector] public Transform target;
-    private float yaw = 0f;
+    private float yaw = 90f;
     private float pitch = 25f;
     
     private void OnEnable()

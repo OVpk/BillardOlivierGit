@@ -7,33 +7,35 @@ namespace CustomPhysics2D
     {
         [SerializeField, Min(0.001f)] private float mass = 1f;
         [SerializeField, Range(0f, 1f)] private float restitution = 0.9f;
+        [SerializeField, Min(0f)] private float linearDamping = 0f;
 
-        private CustomColider2D _collider;
+        private CustomColider2D selfCollider;
         
         internal float Mass => mass;
         internal float Restitution => restitution;
+        internal float LinearDamping => linearDamping;
         
-        public bool IsMoving => HasRegisteredCollider && CustomPhysics2DWorld.IsMoving(_collider.BodyIndex);
+        public bool IsMoving => HasRegisteredCollider && CustomPhysics2DWorld.IsMoving(selfCollider.BodyIndex);
 
-        private bool HasRegisteredCollider => _collider != null && _collider.BodyIndex != -1;
+        private bool HasRegisteredCollider => selfCollider != null && selfCollider.BodyIndex != -1;
 
         private void Awake()
         {
-            TryGetComponent(out _collider);
+            TryGetComponent(out selfCollider);
         }
 
         private void OnEnable()
         {
-            if (_collider == null)
-                TryGetComponent(out _collider);
+            if (selfCollider == null)
+                TryGetComponent(out selfCollider);
             
             SyncToWorld();
         }
 
         private void OnDisable()
         {
-            if (_collider != null)
-                CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, null);
+            if (selfCollider != null)
+                CustomPhysics2DWorld.UpdateRigidbody(selfCollider.BodyIndex, null);
         }
 
         #region PublicAPI
@@ -42,14 +44,14 @@ namespace CustomPhysics2D
         public void SetVelocity(Vector3 worldVelocity)
         {
             if (HasRegisteredCollider)
-                CustomPhysics2DWorld.SetVelocityWorld(_collider.BodyIndex, worldVelocity);
+                CustomPhysics2DWorld.SetVelocityWorld(selfCollider.BodyIndex, worldVelocity);
         }
 
         /// <summary>Déplace instantanément l'objet à la position donnée</summary>
         public void Teleport(Vector3 worldPosition, bool resetVelocity = true)
         {
             if (HasRegisteredCollider)
-                CustomPhysics2DWorld.Teleport(_collider.BodyIndex, worldPosition, resetVelocity);
+                CustomPhysics2DWorld.Teleport(selfCollider.BodyIndex, worldPosition, resetVelocity);
             else
                 transform.position = worldPosition;
         }
@@ -58,8 +60,8 @@ namespace CustomPhysics2D
 
         private void SyncToWorld()
         {
-            if (_collider != null)
-                CustomPhysics2DWorld.UpdateRigidbody(_collider.BodyIndex, this);
+            if (selfCollider != null)
+                CustomPhysics2DWorld.UpdateRigidbody(selfCollider.BodyIndex, this);
         }
         
         private void OnValidate()

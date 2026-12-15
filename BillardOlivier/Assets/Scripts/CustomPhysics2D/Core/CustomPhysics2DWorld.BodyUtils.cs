@@ -23,6 +23,7 @@ namespace CustomPhysics2D
             PhysicsBody body = bodies[index];
             body.InvMass = isDynamic ? 1f / Mathf.Max(0.001f, rb.Mass) : 0f;
             body.Restitution = isDynamic ? rb.Restitution : 1f;
+            body.LinearDamping = isDynamic ? Mathf.Max(0f, rb.LinearDamping) : 0f;
             if (!isDynamic) body.Velocity = float2.zero;
             bodies[index] = body;
         }

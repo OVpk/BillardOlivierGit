@@ -32,6 +32,7 @@ namespace CustomPhysics2D
         public float2 Velocity;
         public float InvMass; //masse inversé pour simplifier les calculs
         public float Restitution;
+        public float LinearDamping;
         public ColliderData Collider;
         public byte IsTrigger;
     }
