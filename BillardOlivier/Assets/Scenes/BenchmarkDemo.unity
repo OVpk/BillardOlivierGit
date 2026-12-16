@@ -150,7 +150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsBenchmarkDemo
   ballPrefab: {fileID: 6547082075772459450, guid: 5ae346cafea0d684aa0077a4c0dc206f, type: 3}
-  ballCount: 500
+  ballCount: 1000
   spacing: 1.2
   launchDelay: 10
   launchSpeed: 35

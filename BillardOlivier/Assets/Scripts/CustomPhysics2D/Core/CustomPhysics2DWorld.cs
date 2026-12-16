@@ -23,7 +23,7 @@ namespace CustomPhysics2D
             
             return settings != null ? settings.simulationPlane : SimulationPlane.XZ;
         }
-
+        
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {

@@ -56,7 +56,7 @@ public class PhysicsBenchmarkDemo : MonoBehaviour
             Vector2 planePos = origin + new Vector2(i % gridSize, i / gridSize) * spacing;
             Vector3 worldPos = settings.PlaneToWorld(planePos, 0f);
 
-            CustomRigidbody2D ball = Instantiate(ballPrefab, worldPos, Quaternion.identity, transform);
+            CustomRigidbody2D ball = Instantiate(ballPrefab, worldPos, Quaternion.identity);
             if (i == centerIndex) centerBall = ball;
         }
         
